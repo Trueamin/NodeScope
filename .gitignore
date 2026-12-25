@@ -1,0 +1,24 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Personal exports & snapshots
+NodeScope-*.json
+NodeScope-*.md
+NodeScope-*.txt
+nodescope-report-*.json
+nodescope-report-*.md
+nodescope-report-*.txt
+
+# Local env & IDE
+.env
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db

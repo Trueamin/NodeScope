@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="matrix">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NodeScope · Trueaminm</title>
+<meta name="description" content="Local system information and live telemetry viewer for OS, CPU, memory, storage, network, and processes by Trueaminm.">
+<link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div class="brand" dir="ltr"><i class="bat" aria-hidden="true"></i>Trueaminm<span class="cursor" aria-hidden="true"></span></div>
+    <div class="controls">
+      <select id="rateSelect" aria-label="Refresh interval">
+        <option value="2000" selected>2s</option>
+        <option value="1000">1s</option>
+        <option value="5000">5s</option>
+        <option value="0">Pause</option>
+      </select>
+      <button id="refreshBtn" type="button">↻</button>
+      <button id="themeBtn" dir="ltr" type="button">◈ Matrix</button>
+      <button id="langBtn" type="button">فارسی</button>
+      <a href="https://github.com/Trueamin" target="_blank" rel="noopener noreferrer" dir="ltr">GitHub ↗</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="bar" dir="ltr">
+    <div class="dots"><i></i><i></i><i></i></div>
+    <code id="promptPath">user@trueaminm: ~/nodescope</code>
+    <span id="hostBadge">localhost · telemetry</span>
+  </div>
+
+  <section class="frame">
+    <div class="heading">
+      <div>
+        <h1 dir="ltr">Node<span>Scope</span></h1>
+        <p id="subtitle">Local hardware, OS, CPU, memory, storage, network, and process telemetry dashboard.</p>
+      </div>
+      <div class="heading-right">
+        <span class="badge" id="modeBadge" dir="ltr"><i class="dot"></i><span id="modeText">CONNECTING</span></span>
+        <span class="badge sec" id="updatedBadge" dir="ltr">--:--:--</span>
+      </div>
+    </div>
+
+    <nav class="tabs" id="tabs" aria-label="Telemetry views">
+      <button type="button" data-tab="overview" class="active"></button>
+      <button type="button" data-tab="storage"></button>
+      <button type="button" data-tab="network"></button>
+      <button type="button" data-tab="processes"></button>
+      <button type="button" data-tab="export"></button>
+    </nav>
+
+    <!-- OVERVIEW -->
+    <div class="panel active" id="panel-overview">
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-top"><span id="lblKpiCpu">CPU Load</span><span id="kpiCpuCores" dir="ltr">—</span></div>
+          <div class="kpi-val" id="kpiCpuVal" dir="ltr">0%</div>
+          <div class="meter"><div class="meter-fill" id="kpiCpuBar"></div></div>
+          <div class="kpi-sub" id="kpiCpuSub" dir="ltr">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-top"><span id="lblKpiRam">Memory (RAM)</span><span id="kpiRamPct" dir="ltr">—</span></div>
+          <div class="kpi-val" id="kpiRamVal" dir="ltr">0%</div>
+          <div class="meter"><div class="meter-fill" id="kpiRamBar"></div></div>
+          <div class="kpi-sub" id="kpiRamSub" dir="ltr">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-top"><span id="lblKpiDisk">Primary Storage</span><span id="kpiDiskMount" dir="ltr">/</span></div>
+          <div class="kpi-val" id="kpiDiskVal" dir="ltr">0%</div>
+          <div class="meter"><div class="meter-fill" id="kpiDiskBar"></div></div>
+          <div class="kpi-sub" id="kpiDiskSub" dir="ltr">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-top"><span id="lblKpiUp">Uptime</span><span id="kpiCollector" dir="ltr">stdlib</span></div>
+          <div class="kpi-val" id="kpiUpVal" dir="ltr" style="font-size:21px;padding-top:4px">—</div>
+          <div class="kpi-sub" id="kpiSwapSub" dir="ltr">Swap: —</div>
+          <div class="kpi-sub" id="kpiLoadSub" dir="ltr">Load: —</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="pane">
+          <h2><span id="lblLiveCharts">Live Utilization History</span><span class="badge" dir="ltr" id="sampleCount">0 pts</span></h2>
+          <div class="spark-wrap" style="margin-bottom:12px">
+            <div class="spark-head"><span id="lblCpuHist">CPU %</span><b id="cpuHistNow" dir="ltr">0%</b></div>
+            <canvas class="spark" id="cpuCanvas" width="560" height="100"></canvas>
+          </div>
+          <div class="spark-wrap">
+            <div class="spark-head"><span id="lblRamHist">RAM %</span><b id="ramHistNow" dir="ltr">0%</b></div>
+            <canvas class="spark" id="ramCanvas" width="560" height="100"></canvas>
+          </div>
+          <div class="alerts-row" id="alertsRow"></div>
+        </div>
+
+        <div class="pane">
+          <h2 id="lblSysIdent">System Identity</h2>
+          <div class="kv-list" id="sysIdentity"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STORAGE -->
+    <div class="panel" id="panel-storage">
+      <div class="pane">
+        <h2><span id="lblStorageTitle">Mounted Disk Partitions</span><span class="badge sec" id="diskCount" dir="ltr">0</span></h2>
+        <div id="disksContainer"></div>
+      </div>
+    </div>
+
+    <!-- NETWORK & HARDWARE -->
+    <div class="panel" id="panel-network">
+      <div class="grid-eq" style="margin-bottom:16px">
+        <div class="pane">
+          <h2><span id="lblNetThroughput">Network Totals &amp; Rate</span><span class="badge" id="netTotals" dir="ltr">RX 0 B / TX 0 B</span></h2>
+          <div class="spark-wrap">
+            <div class="spark-head"><span id="lblNetRate">RX / TX (KiB/s)</span><b id="netRateNow" dir="ltr">0.0 / 0.0</b></div>
+            <canvas class="spark" id="netCanvas" width="520" height="100"></canvas>
+          </div>
+        </div>
+        <div class="pane">
+          <h2 id="lblHwTitle">GPU, Battery &amp; Thermals</h2>
+          <div class="kv-list" id="hwList"></div>
+        </div>
+      </div>
+      <div class="pane">
+        <h2 id="lblIfacesTitle">Network Interfaces</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th id="thIfName">Interface</th>
+                <th id="thIfState">State</th>
+                <th id="thIfAddr">IP Addresses</th>
+                <th id="thIfRx" class="mono">RX</th>
+                <th id="thIfTx" class="mono">TX</th>
+              </tr>
+            </thead>
+            <tbody id="ifacesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROCESSES -->
+    <div class="panel" id="panel-processes">
+      <div class="pane">
+        <div class="toolbar">
+          <input id="procSearch" type="search" dir="auto" placeholder="Filter by process name or PID...">
+          <select id="procSort">
+            <option value="memory"></option>
+            <option value="cpu"></option>
+            <option value="pid"></option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="mono">PID</th>
+                <th id="thProcName">Name</th>
+                <th id="thProcUser">User</th>
+                <th id="thProcStat">Status</th>
+                <th class="mono">CPU %</th>
+                <th class="mono">MEM %</th>
+              </tr>
+            </thead>
+            <tbody id="procsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXPORT & DIAGNOSTICS -->
+    <div class="panel" id="panel-export">
+      <div class="grid-eq">
+        <div class="pane">
+          <h2 id="lblEnvTitle">Runtime &amp; Safe Environment</h2>
+          <div class="kv-list" id="envList"></div>
+        </div>
+        <div class="pane">
+          <h2 id="lblExportTitle">Export Diagnostic Snapshot</h2>
+          <p id="lblExportDesc" style="margin:0 0 10px;color:var(--muted);font-size:13px">Download the latest snapshot locally. Sensitive environment keys are automatically excluded.</p>
+          <div class="export-btns">
+            <button type="button" class="btn primary" id="expJson" dir="ltr">.JSON</button>
+            <button type="button" class="btn" id="expMd" dir="ltr">.MD</button>
+            <button type="button" class="btn" id="expTxt" dir="ltr">.TXT</button>
+            <button type="button" class="btn" id="copyJsonBtn"></button>
+          </div>
+          <pre class="preview-box" id="exportPreview" dir="ltr"></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="cli-bar" dir="ltr">
+      <span>nodescope&gt;</span>
+      <input id="cliInput" type="text" placeholder="help | refresh | tab storage | pause | theme cyan | lang fa | export md" autocomplete="off" spellcheck="false">
+    </div>
+
+    <footer>
+      <span id="footerHint">Shortcuts: R refresh · P pause · T theme · L language · 1-5 tabs · / search</span>
+      <span dir="ltr"><a href="https://github.com/Trueamin" target="_blank" rel="noopener noreferrer">Trueaminm</a> · Localhost only</span>
+    </footer>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
